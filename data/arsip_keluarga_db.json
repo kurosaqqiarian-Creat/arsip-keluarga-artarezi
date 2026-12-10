@@ -1,6 +1,6 @@
 {
   "app": "Artaa Rezi Family Archive V3.1",
-  "syncedAt": "2026-12-10T10:33:50.983Z",
+  "syncedAt": "2026-12-10T10:36:09.322Z",
   "archives": [
     {
       "id": "ARS-20261210152825-51",
@@ -19,12 +19,12 @@
       "urlDownload": "https://drive.google.com/uc?export=download&id=1n0NvCGeB1EoFvducg67X8uqMS-NJc4ur",
       "tags": "Akte, Akte",
       "deskripsi": "",
+      "isFavorite": false,
+      "updatedAt": "2026-12-10T08:29:05.938Z",
       "nomorDokumen": "AL 6270774607",
       "lokasiFisik": "Map Lt.2",
       "tanggalKedaluwarsa": "",
-      "isFavorite": false,
-      "isSecret": false,
-      "updatedAt": "2026-12-10T08:29:05.938Z"
+      "isSecret": false
     },
     {
       "id": "ARS-20261210152210-59",
@@ -43,12 +43,12 @@
       "urlDownload": "https://drive.google.com/uc?export=download&id=1S94YI7Q41uXx374ymm4gg-QO4kQcVYPy",
       "tags": "Akte, Akta",
       "deskripsi": "",
+      "isFavorite": false,
+      "updatedAt": "2026-12-10T08:36:23.077Z",
       "nomorDokumen": "AL 6270799921",
       "lokasiFisik": "Map Lt.",
       "tanggalKedaluwarsa": "",
-      "isFavorite": false,
-      "isSecret": false,
-      "updatedAt": "2026-12-10T08:36:23.077Z"
+      "isSecret": false
     },
     {
       "id": "ARS-20261210151654-18",
@@ -67,12 +67,12 @@
       "urlDownload": "https://drive.google.com/uc?export=download&id=1dHKzifAvMZeK4SzTiL8BLMNLxBPeq17M",
       "tags": "KTP",
       "deskripsi": "",
+      "isFavorite": true,
+      "updatedAt": "2026-12-10T08:23:12.526Z",
       "nomorDokumen": "3205171412890001",
       "lokasiFisik": "di Bawa Dompet",
       "tanggalKedaluwarsa": "",
-      "isFavorite": true,
-      "isSecret": false,
-      "updatedAt": "2026-12-10T08:23:12.526Z"
+      "isSecret": false
     },
     {
       "id": "ARS-20261210143420-70",
@@ -91,12 +91,12 @@
       "urlDownload": "https://drive.google.com/uc?export=download&id=19dc0pFqXDKuwUYupnKbFg2sWHv3jigsA",
       "tags": "KK",
       "deskripsi": "",
+      "isFavorite": true,
+      "updatedAt": "2026-12-10T07:42:21.543Z",
       "nomorDokumen": "3205170805150001",
       "lokasiFisik": "Map di Lt.2",
       "tanggalKedaluwarsa": "",
-      "isFavorite": true,
-      "isSecret": false,
-      "updatedAt": "2026-12-10T07:42:21.543Z"
+      "isSecret": false
     }
   ],
   "categories": [
@@ -170,15 +170,15 @@
     }
   ],
   "readinessMap": {
-    "chk-kk": [
-      "ARS-20261210143420-70"
-    ],
     "chk-akta": [
       "ARS-20261210152210-59",
       "ARS-20261210152825-51"
     ],
     "chk-ktp": [
       "ARS-20261210151654-18"
+    ],
+    "chk-kk": [
+      "ARS-20261210143420-70"
     ]
   },
   "deletedIds": [
