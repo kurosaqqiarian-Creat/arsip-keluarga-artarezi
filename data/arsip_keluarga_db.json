@@ -1,6 +1,6 @@
 {
   "app": "Artaa Rezi Family Archive V3.1",
-  "syncedAt": "2026-12-10T10:32:36.339Z",
+  "syncedAt": "2026-12-10T10:33:50.983Z",
   "archives": [
     {
       "id": "ARS-20261210152825-51",
@@ -169,7 +169,18 @@
       "warna": "#10b981"
     }
   ],
-  "readinessMap": {},
+  "readinessMap": {
+    "chk-kk": [
+      "ARS-20261210143420-70"
+    ],
+    "chk-akta": [
+      "ARS-20261210152210-59",
+      "ARS-20261210152825-51"
+    ],
+    "chk-ktp": [
+      "ARS-20261210151654-18"
+    ]
+  },
   "deletedIds": [
     "ARS-20261210141320-81"
   ]
