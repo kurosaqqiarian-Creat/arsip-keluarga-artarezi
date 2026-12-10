@@ -1,0 +1,76 @@
+{
+  "app": "Artaa Rezi Family Archive V3.0",
+  "syncedAt": "2026-12-10T07:13:08.284Z",
+  "archives": [],
+  "categories": [
+    {
+      "id": "KAT-01",
+      "nama": "Identitas & Legalitas",
+      "warna": "#7c3aed",
+      "deskripsi": "KK, KTP, Akta Lahir, Buku Nikah, Paspor"
+    },
+    {
+      "id": "KAT-02",
+      "nama": "Foto Kenangan",
+      "warna": "#10b981",
+      "deskripsi": "Album liburan, ulang tahun, dan momen kebersamaan"
+    },
+    {
+      "id": "KAT-03",
+      "nama": "Video Keluarga",
+      "warna": "#3b82f6",
+      "deskripsi": "Rekaman acara keluarga, wisuda, dan perjalanan"
+    },
+    {
+      "id": "KAT-04",
+      "nama": "Aset & Properti",
+      "warna": "#f59e0b",
+      "deskripsi": "Sertifikat tanah/rumah, BPKB kendaraan, PBB"
+    },
+    {
+      "id": "KAT-05",
+      "nama": "Pendidikan & Prestasi",
+      "warna": "#06b6d4",
+      "deskripsi": "Ijazah, rapor, sertifikat lomba anak"
+    },
+    {
+      "id": "KAT-06",
+      "nama": "Kesehatan & Asuransi",
+      "warna": "#f43f5e",
+      "deskripsi": "Rekam medis, hasil lab, polis asuransi keluarga"
+    }
+  ],
+  "members": [
+    {
+      "id": "FAM-01",
+      "nama": "Keluarga Bersama",
+      "peran": "Umum",
+      "warna": "#7c3aed"
+    },
+    {
+      "id": "FAM-02",
+      "nama": "Ayah (Artaa)",
+      "peran": "Kepala Keluarga",
+      "warna": "#1e293b"
+    },
+    {
+      "id": "FAM-03",
+      "nama": "Ibu",
+      "peran": "Orang Tua",
+      "warna": "#ec4899"
+    },
+    {
+      "id": "FAM-04",
+      "nama": "Revan (11 Thn)",
+      "peran": "Anak Pertama",
+      "warna": "#2563eb"
+    },
+    {
+      "id": "FAM-05",
+      "nama": "Rezi (8 Thn)",
+      "peran": "Anak Kedua",
+      "warna": "#10b981"
+    }
+  ],
+  "deletedIds": []
+}
