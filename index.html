@@ -4835,10 +4835,18 @@
       });
     }
 
-    // ==================== 14. PREVIEW MODAL (BLOB URL + CHUNK STREAMING V3.6) ====================
-    const MEDIA_DIRECT_BASE64_MAX = 20 * 1024 * 1024;  // <= 20 MB: 1x request Base64 -> Blob URL
-    const MEDIA_CHUNK_STREAM_MAX = 100 * 1024 * 1024;  // 20–100 MB: Chunked streaming via getArchiveMediaChunk
+    // ==================== 14. PREVIEW MODAL (INSTANT DIRECT STREAMING V3.6.1) ====================
+    const MEDIA_DIRECT_BASE64_MAX = 20 * 1024 * 1024;  // <= 20 MB: batas fallback otomatis Base64 (1x request)
+    const MEDIA_CHUNK_STREAM_MAX = 100 * 1024 * 1024;  // 20–100 MB: hanya untuk fallback manual jika dibutuhkan
     const MEDIA_CHUNK_SIZE_BYTES = 4 * 1024 * 1024;    // 4 MB per chunk
+
+    function getDriveDirectStreamUrl(driveFileId, stage = 1) {
+      const encId = encodeURIComponent(String(driveFileId || '').trim());
+      if (stage === 1) {
+        return `https://drive.usercontent.google.com/download?id=${encId}&export=download&confirm=t`;
+      }
+      return `https://drive.google.com/uc?export=download&id=${encId}`;
+    }
 
     function base64ToUint8Array(base64) {
       const binaryStr = atob(base64);
@@ -4880,8 +4888,10 @@
 
       const fallbackBtn = document.getElementById('previewFallbackBtn');
       const hasRealDriveId = isRealDriveFileId(item.driveFileId);
+      const sizeBytes = Number(item.ukuranBytes) || 0;
       if (fallbackBtn) {
-        if (hasRealDriveId && isProductionBackendActive()) {
+        // Tombol Base64 hanya ditampilkan untuk berkas <= 20 MB agar tidak memicu unduh chunk lama
+        if (hasRealDriveId && isProductionBackendActive() && sizeBytes <= MEDIA_DIRECT_BASE64_MAX) {
           fallbackBtn.classList.remove('hidden');
           fallbackBtn.classList.add('inline-flex');
         } else {
@@ -4900,7 +4910,6 @@
 
       const container = document.getElementById('previewContainer');
       const cachedBlobUrl = sessionBlobPreviews.get(item.id);
-      const sizeBytes = Number(item.ukuranBytes) || 0;
 
       if (item.tipeMedia === 'Gambar') {
         if (cachedBlobUrl) {
@@ -4928,16 +4937,11 @@
         }
       } else if (item.tipeMedia === 'Video') {
         if (cachedBlobUrl) {
-          container.innerHTML = buildVideoPlayerHtml(item, cachedBlobUrl);
-        } else if (hasRealDriveId && isProductionBackendActive()) {
-          if (sizeBytes > MEDIA_DIRECT_BASE64_MAX && sizeBytes <= MEDIA_CHUNK_STREAM_MAX) {
-            loadMediaViaChunks(item, loadToken, sizeBytes);
-          } else if (sizeBytes > MEDIA_CHUNK_STREAM_MAX) {
-            renderDriveIframePreview(item, 'Video berukuran di atas 100 MB. Jika embed Google Drive terblokir browser, silakan klik tombol "Unduh".');
-          } else {
-            container.innerHTML = buildMediaLoadingHtml('Memuat video langsung dari Google Drive...', item.ukuranText);
-            triggerManualMediaFallback(true, loadToken);
-          }
+          container.innerHTML = buildVideoPlayerHtml(item, cachedBlobUrl, 'blob', loadToken);
+        } else if (hasRealDriveId) {
+          // Langsung streaming progresif dari Google Drive CDN (tanpa tunggu unduh 100%)
+          const directUrl = getDriveDirectStreamUrl(item.driveFileId, 1);
+          container.innerHTML = buildVideoPlayerHtml(item, directUrl, '1', loadToken);
         } else if (item.urlPreview && item.urlPreview.startsWith('http')) {
           renderDriveIframePreview(item);
         } else {
@@ -4945,14 +4949,11 @@
         }
       } else if (item.tipeMedia === 'Audio') {
         if (cachedBlobUrl) {
-          container.innerHTML = buildAudioPlayerHtml(item, cachedBlobUrl);
-        } else if (hasRealDriveId && isProductionBackendActive()) {
-          if (sizeBytes > MEDIA_DIRECT_BASE64_MAX && sizeBytes <= MEDIA_CHUNK_STREAM_MAX) {
-            loadMediaViaChunks(item, loadToken, sizeBytes);
-          } else {
-            container.innerHTML = buildMediaLoadingHtml('Memuat pemutar audio dari Google Drive...', item.ukuranText);
-            triggerManualMediaFallback(true, loadToken);
-          }
+          container.innerHTML = buildAudioPlayerHtml(item, cachedBlobUrl, 'blob', loadToken);
+        } else if (hasRealDriveId) {
+          // Langsung streaming progresif dari Google Drive CDN (tanpa tunggu unduh 100%)
+          const directUrl = getDriveDirectStreamUrl(item.driveFileId, 1);
+          container.innerHTML = buildAudioPlayerHtml(item, directUrl, '1', loadToken);
         } else {
           container.innerHTML = buildFallbackPreviewCard(item);
         }
@@ -4990,7 +4991,7 @@
 
     function renderDriveIframePreview(item, noteText = '') {
       const container = document.getElementById('previewContainer');
-      const hint = noteText || 'Jika pratinjau Google Drive terblokir izin browser (Incognito/Safari), klik tombol "Muat Cadangan (Base64)" di pojok kanan atas.';
+      const hint = noteText || 'Jika pratinjau Google Drive terblokir izin browser (Incognito/Safari), gunakan tombol "Unduh".';
       container.innerHTML = `
         <div class="w-full h-[64vh] flex flex-col">
           <iframe src="${escapeAttr(item.urlPreview)}" class="w-full flex-1 rounded-xl border-0 bg-white" allow="autoplay; fullscreen"></iframe>
@@ -5010,6 +5011,51 @@
       }
     }
 
+    function handleMediaStreamReady(statusElId, labelText) {
+      const badge = document.getElementById(statusElId);
+      if (badge) {
+        badge.textContent = labelText;
+        badge.className = 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400';
+      }
+    }
+
+    function handleMediaStreamError(mediaEl, itemId, mediaLabel, loadToken) {
+      if (appState.previewLoadToken !== loadToken) return;
+      const item = appState.archives.find(a => a.id === itemId);
+      if (!item) return;
+
+      const stage = String(mediaEl?.dataset?.streamStage || '1');
+      const hasRealDriveId = isRealDriveFileId(item.driveFileId);
+      const sizeBytes = Number(item.ukuranBytes) || 0;
+
+      // Tahap 1 gagal -> coba URL direct stream cadangan (Tahap 2)
+      if (stage === '1' && hasRealDriveId) {
+        mediaEl.dataset.streamStage = '2';
+        const badge = document.getElementById('mediaStreamStatusBadge');
+        if (badge) badge.textContent = 'Mencoba jalur stream cadangan...';
+        mediaEl.src = getDriveDirectStreamUrl(item.driveFileId, 2);
+        mediaEl.load();
+        return;
+      }
+
+      // Tahap 2 gagal & file <= 20 MB -> fallback otomatis 1x Base64 via GAS
+      if (stage !== 'blob' && hasRealDriveId && isProductionBackendActive() && sizeBytes <= MEDIA_DIRECT_BASE64_MAX) {
+        triggerManualMediaFallback(false, loadToken);
+        return;
+      }
+
+      // File besar (> 20 MB) yang gagal direct stream -> langsung alihkan ke Embed Google Drive (tanpa chunking lama)
+      if (stage !== 'blob' && item.urlPreview && item.urlPreview.startsWith('http')) {
+        renderDriveIframePreview(
+          item,
+          `Stream langsung ${mediaLabel.toLowerCase()} diblokir browser/Drive. Dialihkan ke Google Drive Player — jika masih gagal, klik "Unduh".`
+        );
+        return;
+      }
+
+      handleHtml5MediaError(itemId, mediaLabel);
+    }
+
     function handleHtml5MediaError(itemId, mediaLabel) {
       const item = appState.archives.find(a => a.id === itemId);
       const container = document.getElementById('previewContainer');
@@ -5020,8 +5066,8 @@
           <div class="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center mx-auto">
             <i data-lucide="alert-triangle" class="w-7 h-7"></i>
           </div>
-          <h4 class="font-bold text-sm">Codec ${escapeHtml(mediaLabel)} tidak didukung langsung oleh browser</h4>
-          <p class="text-xs text-slate-500">Format file (${escapeHtml(item.namaFile)}) mungkin memakai codec khusus (misal HEVC/AVI/MKV). Coba putar lewat Google Drive atau unduh langsung.</p>
+          <h4 class="font-bold text-sm">Pemutaran ${escapeHtml(mediaLabel)} tidak didukung langsung oleh browser</h4>
+          <p class="text-xs text-slate-500">Format file (${escapeHtml(item.namaFile)}) mungkin memakai codec khusus atau akses dibatasi browser. Coba Embed Google Drive atau unduh langsung.</p>
           <div class="flex items-center justify-center gap-2 pt-1">
             ${item.urlPreview ? `<button type="button" onclick="switchPreviewToDriveIframe('${escapeAttr(item.id)}')" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold">Coba Embed Drive</button>` : ''}
             <a href="${escapeAttr(item.urlDownload || '#')}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Unduh Berkas</a>
@@ -5038,28 +5084,33 @@
       }
     }
 
-    function buildVideoPlayerHtml(item, srcUrl) {
+    function buildVideoPlayerHtml(item, srcUrl, stage = 'blob', loadToken = 0) {
+      const initStatus = stage === 'blob' ? 'Siap diputar (Cache Lokal)' : 'Menghubungkan stream langsung...';
       return `
         <div class="w-full flex flex-col items-center justify-center space-y-2">
           <video
             controls
             autoplay
             playsinline
+            preload="auto"
             src="${srcUrl}"
-            onerror="handleHtml5MediaError('${escapeAttr(item.id)}', 'Video')"
+            data-stream-stage="${escapeAttr(stage)}"
+            onloadedmetadata="handleMediaStreamReady('mediaStreamStatusBadge', 'Direct Stream Aktif • ${escapeAttr(item.ukuranText)}')"
+            onerror="handleMediaStreamError(this, '${escapeAttr(item.id)}', 'Video', ${loadToken})"
             class="w-full max-h-[62vh] rounded-xl shadow-lg bg-black outline-none"
           >
             Browser Anda tidak mendukung pemutar video HTML5.
           </video>
-          <div class="flex items-center justify-between w-full text-[11px] text-slate-500 px-1">
-            <span>Pemutar HTML5 Langsung (Bebas Blokir Iframe) • ${escapeHtml(item.ukuranText)}</span>
-            ${item.urlPreview ? `<button type="button" onclick="switchPreviewToDriveIframe('${escapeAttr(item.id)}')" class="text-violet-600 dark:text-violet-400 hover:underline font-semibold">Ganti ke Embed Drive</button>` : ''}
+          <div class="flex items-center justify-between w-full text-[11px] text-slate-500 px-1 gap-2">
+            <span id="mediaStreamStatusBadge">${initStatus} • ${escapeHtml(item.ukuranText)}</span>
+            ${item.urlPreview ? `<button type="button" onclick="switchPreviewToDriveIframe('${escapeAttr(item.id)}')" class="text-violet-600 dark:text-violet-400 hover:underline font-semibold shrink-0">Ganti ke Embed Drive</button>` : ''}
           </div>
         </div>
       `;
     }
 
-    function buildAudioPlayerHtml(item, srcUrl) {
+    function buildAudioPlayerHtml(item, srcUrl, stage = 'blob', loadToken = 0) {
+      const initStatus = stage === 'blob' ? 'Siap diputar (Cache Lokal)' : 'Menghubungkan stream audio...';
       return `
         <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xl text-center space-y-4">
           <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center mx-auto shadow-lg">
@@ -5068,16 +5119,27 @@
           <div>
             <h4 class="text-sm font-bold">${escapeHtml(item.judul)}</h4>
             <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.namaFile)} • ${escapeHtml(item.ukuranText)}</p>
+            <p id="mediaStreamStatusBadge" class="text-[11px] text-violet-600 dark:text-violet-400 font-medium mt-1">${initStatus}</p>
           </div>
           <audio
             controls
             autoplay
+            preload="auto"
             src="${srcUrl}"
-            onerror="handleHtml5MediaError('${escapeAttr(item.id)}', 'Audio')"
+            data-stream-stage="${escapeAttr(stage)}"
+            onloadedmetadata="handleMediaStreamReady('mediaStreamStatusBadge', 'Direct Stream Siap Diputar')"
+            onerror="handleMediaStreamError(this, '${escapeAttr(item.id)}', 'Audio', ${loadToken})"
             class="w-full"
           >
             Browser Anda tidak mendukung pemutar audio HTML5.
           </audio>
+          ${item.urlPreview ? `
+            <div class="pt-1">
+              <button type="button" onclick="switchPreviewToDriveIframe('${escapeAttr(item.id)}')" class="text-[11px] text-violet-600 dark:text-violet-400 hover:underline font-semibold">
+                Suara tidak keluar? Ganti ke Google Drive Player
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -5133,9 +5195,9 @@
 
         const blobUrl = createCachedMediaBlobUrl(item.id, chunks, resolvedMime);
         if (resolvedMime.startsWith('video/') || item.tipeMedia === 'Video') {
-          container.innerHTML = buildVideoPlayerHtml(item, blobUrl);
+          container.innerHTML = buildVideoPlayerHtml(item, blobUrl, 'blob', loadToken);
         } else if (resolvedMime.startsWith('audio/') || item.tipeMedia === 'Audio') {
-          container.innerHTML = buildAudioPlayerHtml(item, blobUrl);
+          container.innerHTML = buildAudioPlayerHtml(item, blobUrl, 'blob', loadToken);
         } else {
           container.innerHTML = `<iframe src="${blobUrl}" class="w-full h-[65vh] rounded-xl border-0 bg-white"></iframe>`;
         }
@@ -5169,7 +5231,7 @@
       }
 
       if (!autoTriggered) {
-        container.innerHTML = buildMediaLoadingHtml('Mengambil media langsung dari Google Drive...', item.ukuranText);
+        container.innerHTML = buildMediaLoadingHtml('Mengambil media cadangan dari Google Drive...', item.ukuranText);
       }
 
       try {
@@ -5184,18 +5246,17 @@
           if (resolvedMime.startsWith('image/') || item.tipeMedia === 'Gambar') {
             container.innerHTML = `<img src="${blobUrl}" alt="${escapeHtml(item.judul)}" class="max-h-[65vh] rounded-xl shadow-lg object-contain" />`;
           } else if (resolvedMime.startsWith('audio/') || item.tipeMedia === 'Audio') {
-            container.innerHTML = buildAudioPlayerHtml(item, blobUrl);
+            container.innerHTML = buildAudioPlayerHtml(item, blobUrl, 'blob', loadToken);
           } else if (resolvedMime.startsWith('video/') || item.tipeMedia === 'Video') {
-            container.innerHTML = buildVideoPlayerHtml(item, blobUrl);
+            container.innerHTML = buildVideoPlayerHtml(item, blobUrl, 'blob', loadToken);
           } else if (resolvedMime === 'application/pdf') {
             container.innerHTML = `<iframe src="${blobUrl}" class="w-full h-[65vh] rounded-xl border-0 bg-white"></iframe>`;
           } else {
             container.innerHTML = buildFallbackPreviewCard(item);
           }
           refreshIcons();
-        } else if (res && res.code === 'FILE_TOO_LARGE' && (item.tipeMedia === 'Video' || item.tipeMedia === 'Audio') && Number(res.fileSize) <= MEDIA_CHUNK_STREAM_MAX) {
-          // Otomatis lanjut ke chunked streaming untuk media 20–100 MB
-          return loadMediaViaChunks(item, loadToken, Number(res.fileSize) || 0);
+        } else if (res && res.code === 'FILE_TOO_LARGE' && item.urlPreview) {
+          renderDriveIframePreview(item, 'Ukuran berkas di atas 20 MB. Dialihkan ke Google Drive Player atau gunakan tombol "Unduh".');
         } else {
           container.innerHTML = buildFallbackPreviewCard(item, res?.message);
           refreshIcons();
@@ -5234,7 +5295,6 @@
     }
 
     function closePreviewModal() {
-      // Batalkan proses streaming/fetch media yang masih berjalan
       appState.previewLoadToken = (appState.previewLoadToken || 0) + 1;
 
       const container = document.getElementById('previewContainer');
@@ -5260,7 +5320,7 @@
         showToast(`Mode Simulasi: File "${item ? item.namaFile : ''}" siap diunduh setelah terhubung ke Google Drive.`, 'info');
       }
     }
-
+    
     // ==================== 15. EDIT & DELETE HANDLERS ====================
     function openEditModal(id) {
       if (appState.currentUser?.role !== 'Administrator') return;
