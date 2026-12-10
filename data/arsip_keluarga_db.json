@@ -1,13 +1,13 @@
 {
-  "app": "Artaa Rezi Family Archive V3.1",
-  "syncedAt": "2026-12-10T10:36:09.322Z",
+  "app": "Artaa Rezi Family Archive V3.2",
+  "syncedAt": "2026-12-10T11:53:27.379Z",
   "archives": [
     {
       "id": "ARS-20261210152825-51",
       "judul": "Akta De Zian",
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Dokumen",
-      "anggota": "Zian (8 Thn)",
+      "anggota": "Zian Luvino (8 Thn)",
       "tanggalDokumen": "2026-12-10",
       "tanggalUpload": "2026-12-10",
       "namaFile": "Akta De Zian.pdf",
@@ -20,11 +20,12 @@
       "tags": "Akte, Akte",
       "deskripsi": "",
       "isFavorite": false,
-      "updatedAt": "2026-12-10T08:29:05.938Z",
+      "updatedAt": "2026-12-10T11:51:50.262Z",
       "nomorDokumen": "AL 6270774607",
       "lokasiFisik": "Map Lt.2",
       "tanggalKedaluwarsa": "",
-      "isSecret": false
+      "isSecret": false,
+      "updatedBy": "Pabay (Admin)"
     },
     {
       "id": "ARS-20261210152210-59",
@@ -48,7 +49,8 @@
       "nomorDokumen": "AL 6270799921",
       "lokasiFisik": "Map Lt.",
       "tanggalKedaluwarsa": "",
-      "isSecret": false
+      "isSecret": false,
+      "updatedBy": ""
     },
     {
       "id": "ARS-20261210151654-18",
@@ -72,7 +74,8 @@
       "nomorDokumen": "3205171412890001",
       "lokasiFisik": "di Bawa Dompet",
       "tanggalKedaluwarsa": "",
-      "isSecret": false
+      "isSecret": false,
+      "updatedBy": ""
     },
     {
       "id": "ARS-20261210143420-70",
@@ -96,7 +99,8 @@
       "nomorDokumen": "3205170805150001",
       "lokasiFisik": "Map di Lt.2",
       "tanggalKedaluwarsa": "",
-      "isSecret": false
+      "isSecret": false,
+      "updatedBy": ""
     }
   ],
   "categories": [
@@ -146,13 +150,13 @@
     },
     {
       "id": "FAM-02",
-      "nama": "Ayah (Artaa)",
+      "nama": "Pabay",
       "peran": "Kepala Keluarga",
       "warna": "#1e293b"
     },
     {
       "id": "FAM-03",
-      "nama": "Ibu",
+      "nama": "Mabay",
       "peran": "Orang Tua",
       "warna": "#ec4899"
     },
@@ -164,7 +168,7 @@
     },
     {
       "id": "FAM-05",
-      "nama": "Rezi (8 Thn)",
+      "nama": "Zian Luvino (8 Thn)",
       "peran": "Anak Kedua",
       "warna": "#10b981"
     }
