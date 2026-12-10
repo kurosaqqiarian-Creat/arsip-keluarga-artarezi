@@ -1,6 +1,6 @@
 {
-  "app": "Artaa Rezi Family Archive V3.0",
-  "syncedAt": "2026-12-10T10:22:28.202Z",
+  "app": "Artaa Rezi Family Archive V3.1",
+  "syncedAt": "2026-12-10T10:32:36.339Z",
   "archives": [
     {
       "id": "ARS-20261210152825-51",
@@ -146,13 +146,13 @@
     },
     {
       "id": "FAM-02",
-      "nama": "Pabay (Artaa)",
+      "nama": "Ayah (Artaa)",
       "peran": "Kepala Keluarga",
       "warna": "#1e293b"
     },
     {
       "id": "FAM-03",
-      "nama": "Mabay",
+      "nama": "Ibu",
       "peran": "Orang Tua",
       "warna": "#ec4899"
     },
@@ -164,11 +164,12 @@
     },
     {
       "id": "FAM-05",
-      "nama": "Zian (8 Thn)",
+      "nama": "Rezi (8 Thn)",
       "peran": "Anak Kedua",
       "warna": "#10b981"
     }
   ],
+  "readinessMap": {},
   "deletedIds": [
     "ARS-20261210141320-81"
   ]
