@@ -1,15 +1,128 @@
 {
-  "app": "Artaa Rezi Family Archive V3.2",
-  "syncedAt": "2026-12-10T11:58:47.329Z",
+  "app": "Artaa Rezi Family Vault V3.4",
+  "syncedAt": "2026-12-10T18:30:50.885Z",
+  "syncedBy": "Ayah Artaa (Admin)",
+  "deletedIds": [
+    "ARS-20261210141320-81"
+  ],
+  "categories": [
+    {
+      "id": "KAT-01",
+      "nama": "Identitas & Legalitas",
+      "warna": "#7c3aed",
+      "deskripsi": "KK, KTP, Akta Lahir, Buku Nikah, Paspor",
+      "iconData": "shield-id"
+    },
+    {
+      "id": "KAT-02",
+      "nama": "Foto Kenangan",
+      "warna": "#10b981",
+      "deskripsi": "Album liburan, ulang tahun, dan momen kebersamaan",
+      "iconData": "camera-3d"
+    },
+    {
+      "id": "KAT-03",
+      "nama": "Video Keluarga",
+      "warna": "#3b82f6",
+      "deskripsi": "Rekaman acara keluarga, wisuda, dan perjalanan",
+      "iconData": "video-3d"
+    },
+    {
+      "id": "KAT-04",
+      "nama": "Aset & Properti",
+      "warna": "#f59e0b",
+      "deskripsi": "Sertifikat tanah/rumah, BPKB kendaraan, PBB",
+      "iconData": "home-3d"
+    },
+    {
+      "id": "KAT-05",
+      "nama": "Pendidikan & Prestasi",
+      "warna": "#06b6d4",
+      "deskripsi": "Ijazah, rapor, sertifikat lomba anak",
+      "iconData": "grad-3d"
+    },
+    {
+      "id": "KAT-06",
+      "nama": "Kesehatan & Asuransi",
+      "warna": "#f43f5e",
+      "deskripsi": "Rekam medis, hasil lab, polis asuransi keluarga",
+      "iconData": "heart-3d"
+    }
+  ],
+  "members": [
+    {
+      "id": "FAM-01",
+      "nama": "Keluarga Bersama",
+      "peran": "Umum",
+      "warna": "#7c3aed",
+      "avatarData": ""
+    },
+    {
+      "id": "FAM-02",
+      "nama": "Pabay",
+      "peran": "Kepala Keluarga",
+      "warna": "#1e293b",
+      "avatarData": ""
+    },
+    {
+      "id": "FAM-03",
+      "nama": "Mabay",
+      "peran": "Orang Tua",
+      "warna": "#ec4899",
+      "avatarData": ""
+    },
+    {
+      "id": "FAM-04",
+      "nama": "Revan (11 Thn)",
+      "peran": "Anak Pertama",
+      "warna": "#2563eb",
+      "avatarData": ""
+    },
+    {
+      "id": "FAM-05",
+      "nama": "Zian Luvino (8 Thn)",
+      "peran": "Anak Kedua",
+      "warna": "#10b981",
+      "avatarData": ""
+    }
+  ],
   "archives": [
+    {
+      "id": "ARS-1796927440306",
+      "judul": "ngetest",
+      "nomorDokumen": "",
+      "lokasiFisik": "",
+      "kategori": "Identitas & Legalitas",
+      "tipeMedia": "Gambar",
+      "anggota": "Keluarga Bersama",
+      "tanggalDokumen": "2026-12-09T17:00:00.000Z",
+      "tanggalUpload": "2026-12-10T17:00:00.000Z",
+      "tanggalKedaluwarsa": "",
+      "namaFile": "ngetest",
+      "ukuranBytes": 340663,
+      "ukuranText": "332.68 KB",
+      "mimeType": "image/png",
+      "driveFileId": "19aUpMZ_xyD3hxDEZ6NEGs9xVf0TifnBs",
+      "urlPreview": "https://drive.google.com/file/d/19aUpMZ_xyD3hxDEZ6NEGs9xVf0TifnBs/preview",
+      "urlDownload": "https://drive.google.com/uc?export=download&id=19aUpMZ_xyD3hxDEZ6NEGs9xVf0TifnBs",
+      "tags": "",
+      "deskripsi": "",
+      "isFavorite": false,
+      "isSecret": false,
+      "updatedAt": "2026-12-10T18:30:40.303Z",
+      "updatedBy": "Ayah Artaa (Admin)"
+    },
     {
       "id": "ARS-20261210152825-51",
       "judul": "Akta De Zian",
+      "nomorDokumen": "AL 6270774607",
+      "lokasiFisik": "Map Lt.2",
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Dokumen",
       "anggota": "Zian Luvino (8 Thn)",
       "tanggalDokumen": "2026-12-10",
       "tanggalUpload": "2026-12-10",
+      "tanggalKedaluwarsa": "",
       "namaFile": "Akta De Zian.pdf",
       "ukuranBytes": 1906910,
       "ukuranText": "1.82 MB",
@@ -20,21 +133,21 @@
       "tags": "Akte, Akte",
       "deskripsi": "",
       "isFavorite": false,
-      "updatedAt": "2026-12-10T11:51:50.262Z",
-      "nomorDokumen": "AL 6270774607",
-      "lokasiFisik": "Map Lt.2",
-      "tanggalKedaluwarsa": "",
       "isSecret": false,
+      "updatedAt": "2026-12-10T11:51:50.262Z",
       "updatedBy": "Pabay (Admin)"
     },
     {
       "id": "ARS-20261210152210-59",
       "judul": "Akta Kk Revan",
+      "nomorDokumen": "AL 6270799921",
+      "lokasiFisik": "Map Lt.",
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Dokumen",
       "anggota": "Revan (11 Thn)",
       "tanggalDokumen": "2026-12-10",
       "tanggalUpload": "2026-12-10",
+      "tanggalKedaluwarsa": "",
       "namaFile": "Akta Kk Revan.pdf",
       "ukuranBytes": 3711293,
       "ukuranText": "3.54 MB",
@@ -45,21 +158,21 @@
       "tags": "Akte, Akta",
       "deskripsi": "",
       "isFavorite": false,
-      "updatedAt": "2026-12-10T08:36:23.077Z",
-      "nomorDokumen": "AL 6270799921",
-      "lokasiFisik": "Map Lt.",
-      "tanggalKedaluwarsa": "",
       "isSecret": false,
+      "updatedAt": "2026-12-10T08:36:23.077Z",
       "updatedBy": ""
     },
     {
       "id": "ARS-20261210151654-18",
       "judul": "KTP Pabay",
+      "nomorDokumen": "3205171412890001",
+      "lokasiFisik": "di Bawa Dompet",
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Gambar",
-      "anggota": "Pabay (Artaa)",
-      "tanggalDokumen": "2026-12-10",
-      "tanggalUpload": "2026-12-10",
+      "anggota": "Pabay",
+      "tanggalDokumen": "2026-12-09T17:00:00.000Z",
+      "tanggalUpload": "2026-12-09T17:00:00.000Z",
+      "tanggalKedaluwarsa": "",
       "namaFile": "KTP Pabay.jpg",
       "ukuranBytes": 991553,
       "ukuranText": "968.31 KB",
@@ -70,21 +183,21 @@
       "tags": "KTP",
       "deskripsi": "",
       "isFavorite": true,
-      "updatedAt": "2026-12-10T08:23:12.526Z",
-      "nomorDokumen": "3205171412890001",
-      "lokasiFisik": "di Bawa Dompet",
-      "tanggalKedaluwarsa": "",
       "isSecret": false,
-      "updatedBy": ""
+      "updatedAt": "2026-12-10T16:26:40.846Z",
+      "updatedBy": "Pabay (Admin)"
     },
     {
       "id": "ARS-20261210143420-70",
       "judul": "Kartu Keluarga",
+      "nomorDokumen": "3205170805150001",
+      "lokasiFisik": "Map di Lt.2",
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Dokumen",
       "anggota": "Keluarga Bersama",
-      "tanggalDokumen": "2026-12-10",
-      "tanggalUpload": "2026-12-10",
+      "tanggalDokumen": "2026-12-09T17:00:00.000Z",
+      "tanggalUpload": "2026-12-09T17:00:00.000Z",
+      "tanggalKedaluwarsa": "",
       "namaFile": "Kartu Keluarga.pdf",
       "ukuranBytes": 793811,
       "ukuranText": "775.21 KB",
@@ -95,97 +208,9 @@
       "tags": "KK",
       "deskripsi": "",
       "isFavorite": true,
-      "updatedAt": "2026-12-10T07:42:21.543Z",
-      "nomorDokumen": "3205170805150001",
-      "lokasiFisik": "Map di Lt.2",
-      "tanggalKedaluwarsa": "",
       "isSecret": false,
-      "updatedBy": ""
+      "updatedAt": "2026-12-10T15:00:56.695Z",
+      "updatedBy": "Pabay (Admin)"
     }
-  ],
-  "categories": [
-    {
-      "id": "KAT-01",
-      "nama": "Identitas & Legalitas",
-      "warna": "#7c3aed",
-      "deskripsi": "KK, KTP, Akta Lahir, Buku Nikah, Paspor"
-    },
-    {
-      "id": "KAT-02",
-      "nama": "Foto Kenangan",
-      "warna": "#10b981",
-      "deskripsi": "Album liburan, ulang tahun, dan momen kebersamaan"
-    },
-    {
-      "id": "KAT-03",
-      "nama": "Video Keluarga",
-      "warna": "#3b82f6",
-      "deskripsi": "Rekaman acara keluarga, wisuda, dan perjalanan"
-    },
-    {
-      "id": "KAT-04",
-      "nama": "Aset & Properti",
-      "warna": "#f59e0b",
-      "deskripsi": "Sertifikat tanah/rumah, BPKB kendaraan, PBB"
-    },
-    {
-      "id": "KAT-05",
-      "nama": "Pendidikan & Prestasi",
-      "warna": "#06b6d4",
-      "deskripsi": "Ijazah, rapor, sertifikat lomba anak"
-    },
-    {
-      "id": "KAT-06",
-      "nama": "Kesehatan & Asuransi",
-      "warna": "#f43f5e",
-      "deskripsi": "Rekam medis, hasil lab, polis asuransi keluarga"
-    }
-  ],
-  "members": [
-    {
-      "id": "FAM-01",
-      "nama": "Keluarga Bersama",
-      "peran": "Umum",
-      "warna": "#7c3aed"
-    },
-    {
-      "id": "FAM-02",
-      "nama": "Pabay",
-      "peran": "Kepala Keluarga",
-      "warna": "#1e293b"
-    },
-    {
-      "id": "FAM-03",
-      "nama": "Mabay",
-      "peran": "Orang Tua",
-      "warna": "#ec4899"
-    },
-    {
-      "id": "FAM-04",
-      "nama": "Revan (11 Thn)",
-      "peran": "Anak Pertama",
-      "warna": "#2563eb"
-    },
-    {
-      "id": "FAM-05",
-      "nama": "Zian Luvino (8 Thn)",
-      "peran": "Anak Kedua",
-      "warna": "#10b981"
-    }
-  ],
-  "readinessMap": {
-    "chk-akta": [
-      "ARS-20261210152210-59",
-      "ARS-20261210152825-51"
-    ],
-    "chk-ktp": [
-      "ARS-20261210151654-18"
-    ],
-    "chk-kk": [
-      "ARS-20261210143420-70"
-    ]
-  },
-  "deletedIds": [
-    "ARS-20261210141320-81"
   ]
 }
