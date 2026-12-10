@@ -1,6 +1,6 @@
 {
   "app": "Artaa Rezi Family Vault V3.4",
-  "syncedAt": "2026-12-10T18:30:50.885Z",
+  "syncedAt": "2026-12-10T18:33:43.031Z",
   "syncedBy": "Ayah Artaa (Admin)",
   "deletedIds": [
     "ARS-20261210141320-81"
@@ -120,8 +120,8 @@
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Dokumen",
       "anggota": "Zian Luvino (8 Thn)",
-      "tanggalDokumen": "2026-12-10",
-      "tanggalUpload": "2026-12-10",
+      "tanggalDokumen": "2026-12-09T17:00:00.000Z",
+      "tanggalUpload": "2026-12-09T17:00:00.000Z",
       "tanggalKedaluwarsa": "",
       "namaFile": "Akta De Zian.pdf",
       "ukuranBytes": 1906910,
@@ -134,7 +134,7 @@
       "deskripsi": "",
       "isFavorite": false,
       "isSecret": false,
-      "updatedAt": "2026-12-10T11:51:50.262Z",
+      "updatedAt": "2026-12-10T18:33:35.606Z",
       "updatedBy": "Pabay (Admin)"
     },
     {
@@ -145,8 +145,8 @@
       "kategori": "Identitas & Legalitas",
       "tipeMedia": "Dokumen",
       "anggota": "Revan (11 Thn)",
-      "tanggalDokumen": "2026-12-10",
-      "tanggalUpload": "2026-12-10",
+      "tanggalDokumen": "2026-12-09T17:00:00.000Z",
+      "tanggalUpload": "2026-12-09T17:00:00.000Z",
       "tanggalKedaluwarsa": "",
       "namaFile": "Akta Kk Revan.pdf",
       "ukuranBytes": 3711293,
@@ -159,8 +159,8 @@
       "deskripsi": "",
       "isFavorite": false,
       "isSecret": false,
-      "updatedAt": "2026-12-10T08:36:23.077Z",
-      "updatedBy": ""
+      "updatedAt": "2026-12-10T18:33:35.606Z",
+      "updatedBy": "Sync Client"
     },
     {
       "id": "ARS-20261210151654-18",
@@ -184,7 +184,7 @@
       "deskripsi": "",
       "isFavorite": true,
       "isSecret": false,
-      "updatedAt": "2026-12-10T16:26:40.846Z",
+      "updatedAt": "2026-12-10T18:33:35.606Z",
       "updatedBy": "Pabay (Admin)"
     },
     {
@@ -209,7 +209,7 @@
       "deskripsi": "",
       "isFavorite": true,
       "isSecret": false,
-      "updatedAt": "2026-12-10T15:00:56.695Z",
+      "updatedAt": "2026-12-10T18:33:35.606Z",
       "updatedBy": "Pabay (Admin)"
     }
   ]
