@@ -3090,7 +3090,7 @@
       populateSyncConfigForm();
 
       if (prefetchedData && prefetchedData.status === 'success') {
-        applyDatabaseToState(prefetchedData, 'Cloud GAS V3.6 Connected');
+        applyDatabaseToState(prefetchedData, 'Cloud GAS V3.5 Connected');
       } else {
         const cachedDb = SafeStorage.get('ar_family_db_v35');
         if (cachedDb) {
