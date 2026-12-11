@@ -4,6 +4,7 @@ export const config = {
 
 const VALID_DRIVE_ID = /^[a-zA-Z0-9_-]{10,120}$/;
 const SAFE_MEDIA_MIME = /^(audio|video)\/[a-zA-Z0-9.+-]+$/;
+const MAX_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MB per chunk agar lompat metadata MP4 (moov) stabil
 
 function corsHeaders(extra = {}) {
   return {
@@ -47,10 +48,21 @@ export default async function handler(request) {
   const clientRange = request.headers.get('range');
 
   const upstreamHeaders = new Headers();
+  upstreamHeaders.set('Accept-Encoding', 'identity');
+
   if (isHead) {
     upstreamHeaders.set('Range', 'bytes=0-0');
   } else if (clientRange) {
-    upstreamHeaders.set('Range', clientRange);
+    const match = clientRange.match(/^bytes=(\d+)-(\d*)$/i);
+    if (match) {
+      const start = Number(match[1]);
+      const reqEnd = match[2] ? Number(match[2]) : null;
+      const maxEnd = start + MAX_CHUNK_BYTES - 1;
+      const cappedEnd = reqEnd !== null && reqEnd >= start ? Math.min(reqEnd, maxEnd) : maxEnd;
+      upstreamHeaders.set('Range', `bytes=${start}-${cappedEnd}`);
+    } else {
+      upstreamHeaders.set('Range', clientRange);
+    }
   }
 
   try {
@@ -63,40 +75,59 @@ export default async function handler(request) {
     const upstreamType = (upstream.headers.get('content-type') || '').toLowerCase();
 
     if (!upstream.ok && upstream.status !== 206) {
+      let detail = '';
+      try {
+        const errJson = await upstream.json();
+        detail = errJson?.error?.message || '';
+      } catch (e) {}
       return new Response(
         JSON.stringify({
-          error: `Google Drive menolak stream (HTTP ${upstream.status}). Pastikan izin file publik dan GOOGLE_DRIVE_API_KEY valid.`,
+          error: `Google Drive menolak stream (HTTP ${upstream.status})${detail ? ': ' + detail : ''}`,
+          hasApiKey: Boolean(apiKey),
         }),
         {
           status: upstream.status,
-          headers: corsHeaders({ 'Content-Type': 'application/json' }),
+          headers: corsHeaders({
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+          }),
         }
       );
     }
 
-    // Jika Drive mengembalikan halaman HTML (mis. halaman login / peringatan virus scan file besar)
     if (upstreamType.startsWith('text/html')) {
       return new Response(
         JSON.stringify({
-          error: 'Google Drive mengembalikan halaman HTML, bukan stream media. Tambahkan GOOGLE_DRIVE_API_KEY di Environment Variables Vercel.',
+          error: 'Google Drive mengembalikan halaman HTML, bukan stream media. Pastikan GOOGLE_DRIVE_API_KEY aktif dan sudah Redeploy.',
+          hasApiKey: Boolean(apiKey),
         }),
         {
           status: 502,
-          headers: corsHeaders({ 'Content-Type': 'application/json' }),
+          headers: corsHeaders({
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+          }),
         }
       );
     }
 
     let finalMime = upstreamType.split(';')[0].trim();
-    if ((!finalMime || finalMime === 'application/octet-stream') && SAFE_MEDIA_MIME.test(requestedMime)) {
-      finalMime = requestedMime;
+    if (
+      !finalMime ||
+      finalMime === 'application/octet-stream' ||
+      finalMime === 'video/quicktime' ||
+      finalMime === 'video/x-matroska' ||
+      finalMime === 'video/3gpp'
+    ) {
+      finalMime = SAFE_MEDIA_MIME.test(requestedMime) ? requestedMime : 'video/mp4';
     }
 
     const resHeaders = new Headers(
       corsHeaders({
         'Accept-Ranges': 'bytes',
-        'Content-Type': finalMime || 'application/octet-stream',
-        'Cache-Control': 'public, max-age=3600',
+        'Content-Type': finalMime,
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Vary': 'Range',
       })
     );
 
@@ -127,10 +158,16 @@ export default async function handler(request) {
     });
   } catch (err) {
     return new Response(
-      JSON.stringify({ error: 'Gagal menghubungi Google Drive: ' + err.message }),
+      JSON.stringify({
+        error: 'Gagal menghubungi Google Drive: ' + err.message,
+        hasApiKey: Boolean(apiKey),
+      }),
       {
         status: 502,
-        headers: corsHeaders({ 'Content-Type': 'application/json' }),
+        headers: corsHeaders({
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store',
+        }),
       }
     );
   }
