@@ -49,6 +49,32 @@
       overflow: hidden;
       background: #000;
     }
+    .plyr--fullscreen-active,
+    .plyr--fullscreen-active.plyr--video,
+    .plyr:fullscreen,
+    .plyr:-webkit-full-screen {
+      max-height: none !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0 !important;
+    }
+    .plyr--fullscreen-active .plyr__video-wrapper,
+    .plyr:fullscreen .plyr__video-wrapper,
+    .plyr:-webkit-full-screen .plyr__video-wrapper {
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none !important;
+    }
+    .plyr--fullscreen-active video,
+    .plyr:fullscreen video,
+    .plyr:-webkit-full-screen video,
+    video:fullscreen,
+    video:-webkit-full-screen {
+      max-height: none !important;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+    }
   </style>
 
   <style>
@@ -4996,15 +5022,18 @@
       }
     }
 
+    const VERCEL_STREAM_ORIGIN = 'https:' + String.fromCharCode(47, 47) + 'arsip-keluarga-artarezi.vercel.app';
+
     function canUseVercelStreamProxy() {
-      return !IS_GAS && (window.location.protocol === 'https:' || window.location.hostname === 'localhost');
+      return IS_GAS || window.location.protocol === 'https:' || window.location.hostname === 'localhost';
     }
 
     function getVercelProxyStreamUrl(item) {
       const id = encodeURIComponent(String(item.driveFileId || '').trim());
       const defaultMime = item.tipeMedia === 'Audio' ? 'audio/mpeg' : 'video/mp4';
       const mime = encodeURIComponent(item.mimeType || defaultMime);
-      return `/api/stream?id=${id}&mime=${mime}`;
+      const base = IS_GAS ? VERCEL_STREAM_ORIGIN : '';
+      return `${base}/api/stream?id=${id}&mime=${mime}`;
     }
 
     function getDriveDirectStreamUrl(driveFileId) {
@@ -5174,11 +5203,25 @@
     function renderDriveIframePreview(item, noteText = '') {
       destroyActivePlyr();
       const container = document.getElementById('previewContainer');
+      const driveProto = 'https:' + String.fromCharCode(47, 47);
+      const previewUrl = (item.urlPreview && item.urlPreview.startsWith('http'))
+        ? item.urlPreview
+        : (isRealDriveFileId(item.driveFileId)
+            ? `${driveProto}drive.google.com/file/d/${encodeURIComponent(item.driveFileId)}/preview`
+            : '');
+      if (!previewUrl) {
+        container.innerHTML = buildFallbackPreviewCard(item);
+        refreshIcons();
+        return;
+      }
       const hint = noteText || 'Jika pratinjau dokumen terblokir browser, gunakan tombol "Unduh".';
       container.innerHTML = `
         <div class="w-full h-[64vh] flex flex-col">
-          ${"<"}iframe src="${escapeAttr(item.urlPreview)}" class="w-full flex-1 rounded-xl border-0 bg-white" allow="autoplay; fullscreen">${"</"}iframe>
-          <p class="text-[11px] text-slate-500 text-center mt-2">${escapeHtml(hint)}</p>
+          ${"<"}iframe src="${escapeAttr(previewUrl)}" class="w-full flex-1 rounded-xl border-0 bg-black" allow="autoplay; fullscreen" allowfullscreen>${"</"}iframe>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2 px-1">
+            <p class="text-[11px] text-slate-500">${escapeHtml(hint)}</p>
+            <a href="${escapeAttr(previewUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-violet-600 dark:text-violet-400 hover:underline shrink-0">Buka di Tab Baru ↗</a>
+          </div>
         </div>
       `;
       refreshIcons();
@@ -5278,6 +5321,14 @@
       // 3. Jika direct juga gagal & file <= 20 MB -> fallback 1x Base64 via GAS
       if (stage !== 'base64' && hasRealDriveId && isProductionBackendActive() && sizeBytes <= MEDIA_DIRECT_BASE64_MAX) {
         triggerManualMediaFallback(false, loadToken);
+        return;
+      }
+
+      if (hasRealDriveId && (item.tipeMedia === 'Video' || item.tipeMedia === 'Audio')) {
+        renderDriveIframePreview(
+          item,
+          'Format/codec ditolak pemutar HTML5 browser — dialihkan otomatis ke Google Drive Player.'
+        );
         return;
       }
 
