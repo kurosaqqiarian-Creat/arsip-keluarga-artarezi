@@ -3375,7 +3375,7 @@
           if (!appState.currentUser || appState.sessionToken !== reqToken) return;
 
           if (res && res.status === 'success') {
-            applyDatabaseToState(res, 'Cloud GAS V3.6 Connected');
+            applyDatabaseToState(res, 'Cloud GAS V3.5 Connected');
           } else if (res && res.status === 'unauthorized') {
             showToast('Sesi berakhir, silakan masuk kembali.', 'error');
             logoutUser();
