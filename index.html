@@ -518,7 +518,7 @@
           <div class="flex items-center gap-2.5 px-1">
             <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
             <div class="min-w-0 flex-1">
-              <p id="statusTitle" class="text-xs font-semibold text-white truncate">Cloud &amp; REST API V3.6</p>
+              <p id="statusTitle" class="text-xs font-semibold text-white truncate">Cloud &amp; REST API V3.5</p>
               <p id="statusSubtitle" class="text-[11px] text-slate-400 truncate">GAS ↔ GitHub ↔ Vercel</p>
             </div>
           </div>
@@ -1897,18 +1897,46 @@
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
+  <!-- Pre-flight Diagnostic Guard (Aktif otomatis hanya jika script utama gagal berjalan) -->
+  <script>
+    window.__ARTAA_ERRORS = [];
+    window.__ARTAA_ERR_LINE = 0;
+    window.addEventListener('error', function(ev) {
+      var msg = (ev && ev.message) ? ev.message : 'Script error';
+      var ln = (ev && ev.lineno) ? ev.lineno : 0;
+      if (ln && !window.__ARTAA_ERR_LINE) window.__ARTAA_ERR_LINE = ln;
+      window.__ARTAA_ERRORS.push(msg + (ln ? ' (baris ' + ln + ')' : ''));
+    });
+    setTimeout(function() {
+      if (!window.__ARTAA_BOOTED) {
+        var errBox = document.getElementById('loginErrorBox');
+        var errMsg = document.getElementById('loginErrorMsg');
+        var badge = document.getElementById('loginEnvBadge');
+        var detail = window.__ARTAA_ERRORS.length ? window.__ARTAA_ERRORS.join(' | ') : 'Script utama belum berjalan.';
+        if (errMsg && errBox) {
+          errMsg.textContent = 'Diagnosa GAS: ' + detail;
+          errBox.classList.remove('hidden');
+        }
+        if (badge) {
+          badge.textContent = 'SCRIPT ERROR — LIHAT PESAN MERAH';
+        }
+      }
+    }, 1500);
+  </script>
+
   <script>
     /**
      * ========================================================================
      * KONFIGURASI BACKEND GOOGLE APPS SCRIPT UNTUK DEPLOY VERCEL / WEB APP V3.5
      * ========================================================================
      */
-    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwLr_ba_eaoy2adJ5JwY0gwkjHCc4mTR3RRghf4w-r6lfFWiIxj9WvX8oPD_AdThlXA/exec';
+    const HTTPS_PROTO = 'https:' + String.fromCharCode(47, 47);
+    const DEFAULT_GAS_API_URL = HTTPS_PROTO + 'script.google.com/macros/s/AKfycbwLr_ba_eaoy2adJ5JwY0gwkjHCc4mTR3RRghf4w-r6lfFWiIxj9WvX8oPD_AdThlXA/exec';
 
-    const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+    const IS_GAS = Boolean(typeof google !== 'undefined' && google.script && google.script.run);
 
     const GAS_DIRECT_BASE64_LIMIT_BYTES = 4 * 1024 * 1024;
-    const MAX_ALLOWED_FILE_BYTES = 2 * 1024 * 1024 * 1024; // 2 GB
+    const MAX_ALLOWED_FILE_BYTES = 2 * 1024 * 1024 * 1024;
 
     // Layer 1 Memory & Session Caches untuk 3-Layer Smart Thumbnail Engine
     const sessionBlobPreviews = new Map();
@@ -2190,9 +2218,9 @@
       currentUser: null,
       sessionToken: null,
       activeTab: 'dashboard',
-      archiveViewMode: 'table', // 'table' | 'grid'
-      galleryViewMode: 'large', // 'large' | 'small' | 'list'
-      memberDetailViewMode: 'large', // 'large' | 'small' | 'list'
+      archiveViewMode: 'table',
+      galleryViewMode: 'large',
+      memberDetailViewMode: 'large',
       selectedMemberName: null,
       archives: [],
       categories: [],
@@ -2223,8 +2251,8 @@
       bgDockMinimized: false,
       syncConfig: { ...DEFAULT_SYNC_CONFIG },
       pendingSyncCount: 0,
-      driveFolderUrl: 'https://drive.google.com',
-      spreadsheetUrl: 'https://sheets.google.com'
+      driveFolderUrl: HTTPS_PROTO + 'drive.google.com',
+      spreadsheetUrl: HTTPS_PROTO + 'sheets.google.com'
     };
 
     function getRelativeDateStr(daysOffset) {
@@ -2316,7 +2344,7 @@
           ukuranText: '4.05 MB',
           mimeType: 'image/jpeg',
           driveFileId: 'demo-3',
-          urlPreview: 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1000&q=80',
+          urlPreview: HTTPS_PROTO + 'images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1000&q=80',
           urlDownload: '#',
           tags: 'liburan, foto keluarga, 2026',
           deskripsi: 'Foto kebersamaan Ayah, Ibu, Revan, dan Rezi saat liburan akhir pekan.',
@@ -2437,7 +2465,7 @@
 
           switch (action) {
             case 'ping':
-              return resolve({ status: 'success', message: 'Artaa Rezi Family GAS Native V3.5 Online', version: '3.5' });
+              return typeof runner.ping === 'function' ? runner.ping() : resolve({ status: 'success', message: 'Artaa Rezi Family GAS Native V3.5 Online', version: '3.6' });
             case 'authenticate':
               return runner.authenticateUser(payload.username, payload.password);
             case 'registerPublicAccount':
@@ -2605,7 +2633,7 @@
 
       if (stage === 'primary' && isRealDriveFileId(driveFileId)) {
         imgEl.dataset.thumbStage = 'secondary';
-        imgEl.src = `https://lh3.googleusercontent.com/d/${encodeURIComponent(driveFileId)}=w480`;
+        imgEl.src = `${HTTPS_PROTO}lh3.googleusercontent.com/d/${encodeURIComponent(driveFileId)}=w480`;
         return;
       }
 
@@ -2695,7 +2723,7 @@
         initialImgSrc = item.urlPreview;
         initialStage = 'direct';
       } else if (isRealDriveFileId(item.driveFileId) && !thumbFailedIds.has(item.id)) {
-        initialImgSrc = `https://drive.google.com/thumbnail?id=${encodeURIComponent(item.driveFileId)}&sz=w480`;
+        initialImgSrc = `${HTTPS_PROTO}drive.google.com/thumbnail?id=${encodeURIComponent(item.driveFileId)}&sz=w480`;
         initialStage = 'primary';
       }
 
@@ -2743,7 +2771,13 @@
     }
 
     // ==================== 3. INITIALIZATION & ENVIRONMENT MODE ====================
-    document.addEventListener('DOMContentLoaded', () => {
+    let _appBootstrapped = false;
+
+    function bootstrapArtaaApp() {
+      if (_appBootstrapped) return;
+      _appBootstrapped = true;
+      window.__ARTAA_BOOTED = true;
+
       try {
         restoreSessionThumbCache();
 
@@ -2753,7 +2787,11 @@
 
         const savedSyncCfg = SafeStorage.get('ar_sync_config_v3');
         if (savedSyncCfg) {
-          appState.syncConfig = { ...DEFAULT_SYNC_CONFIG, ...JSON.parse(savedSyncCfg) };
+          try {
+            appState.syncConfig = { ...DEFAULT_SYNC_CONFIG, ...JSON.parse(savedSyncCfg) };
+          } catch (eCfg) {
+            SafeStorage.remove('ar_sync_config_v3');
+          }
         }
 
         updateLoginEnvironmentUI();
@@ -2766,10 +2804,14 @@
 
         const savedSession = SafeStorage.get('ar_family_session_v3');
         if (savedSession) {
-          const parsed = JSON.parse(savedSession);
-          appState.currentUser = parsed.user || parsed;
-          appState.sessionToken = parsed.token || '';
-          enterDashboard();
+          try {
+            const parsed = JSON.parse(savedSession);
+            appState.currentUser = parsed.user || parsed;
+            appState.sessionToken = parsed.token || '';
+            enterDashboard();
+          } catch (eSess) {
+            SafeStorage.remove('ar_family_session_v3');
+          }
         } else if (isProductionBackendActive()) {
           // Pre-warm Google Apps Script di latar belakang agar login lebih cepat
           callBackendAPI('ping').catch(() => {});
@@ -2777,6 +2819,18 @@
       } catch (err) {
         console.warn('Init warning:', err);
       }
+      refreshIcons();
+    }
+
+    // Penting untuk Google Apps Script HtmlService:
+    // Saat script dijalankan di iframe GAS, DOMContentLoaded sering sudah lewat (readyState !== 'loading')
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootstrapArtaaApp);
+    } else {
+      bootstrapArtaaApp();
+    }
+    window.addEventListener('load', () => {
+      bootstrapArtaaApp();
       refreshIcons();
     });
 
@@ -3375,7 +3429,7 @@
           if (!appState.currentUser || appState.sessionToken !== reqToken) return;
 
           if (res && res.status === 'success') {
-            applyDatabaseToState(res, 'Cloud GAS V3.5 Connected');
+            applyDatabaseToState(res, 'Cloud GAS 5 Connected');
           } else if (res && res.status === 'unauthorized') {
             showToast('Sesi berakhir, silakan masuk kembali.', 'error');
             logoutUser();
@@ -4381,7 +4435,7 @@
           const zip = new JSZip();
           const selectedDocs = appState.archives.filter(a => ids.includes(a.id));
           selectedDocs.forEach((doc, idx) => {
-            const safeName = (doc.namaFile || `${doc.judul || doc.id}.txt`).replace(/[\\/:*?"<>|]/g, '_');
+            const safeName = sanitizeDriveFilenameChars(doc.namaFile || `${doc.judul || doc.id}.txt`);
             const summaryText = [
               `ARTAA REZI FAMILY — ARSIP DIGITAL V3.5`,
               `Judul         : ${doc.judul}`,
@@ -4392,7 +4446,7 @@
               `Tanggal       : ${doc.tanggalDokumen || '-'}`,
               `Kedaluwarsa   : ${doc.tanggalKedaluwarsa || 'Seumur Hidup'}`,
               `Deskripsi     : ${doc.deskripsi || '-'}`
-            ].join('\n');
+            ].join(String.fromCharCode(10));
             zip.file(`${idx + 1}_${safeName}.info.txt`, summaryText);
           });
 
@@ -4661,7 +4715,7 @@
       if (!origFileName) return `${judul}.txt`;
       const dotIdx = origFileName.lastIndexOf('.');
       const ext = dotIdx !== -1 ? origFileName.slice(dotIdx) : '';
-      const cleanJudul = judul.replace(/[\\/:*?"<>|]/g, '_').trim();
+      const cleanJudul = sanitizeDriveFilenameChars(judul).trim();
       return `${cleanJudul}${ext}`;
     }
 
@@ -4932,7 +4986,7 @@
 
     // ==================== 14. PREVIEW MODAL (VERCEL EDGE PROXY + PLYR.IO V3.7.2) ====================
     const MEDIA_DIRECT_BASE64_MAX = 20 * 1024 * 1024;
-    const LOCAL_BLOB_PREVIEW_MAX = 10 * 1024 * 1024; // Video/Audio > 10 MB langsung lewat /api/stream
+    const LOCAL_BLOB_PREVIEW_MAX = 10 * 1024 * 1024;
     let activePlyrInstance = null;
 
     function destroyActivePlyr() {
@@ -4955,7 +5009,7 @@
 
     function getDriveDirectStreamUrl(driveFileId) {
       const encId = encodeURIComponent(String(driveFileId || '').trim());
-      return `https://drive.usercontent.google.com/download?id=${encId}&export=download&confirm=t`;
+      return `${HTTPS_PROTO}drive.usercontent.google.com/download?id=${encId}&export=download&confirm=t`;
     }
 
     function initActivePlyr(mediaType) {
@@ -5048,8 +5102,8 @@
         if (cachedBlobUrl) {
           container.innerHTML = `<img src="${cachedBlobUrl}" alt="${escapeHtml(item.judul)}" class="max-h-[65vh] rounded-xl shadow-lg object-contain" />`;
         } else if (hasRealDriveId) {
-          const thumbPrimary = `https://drive.google.com/thumbnail?id=${encodeURIComponent(item.driveFileId)}&sz=w1200`;
-          const thumbSecondary = `https://lh3.googleusercontent.com/d/${encodeURIComponent(item.driveFileId)}=w1200`;
+          const thumbPrimary = `${HTTPS_PROTO}drive.google.com/thumbnail?id=${encodeURIComponent(item.driveFileId)}&sz=w1200`;
+          const thumbSecondary = `${HTTPS_PROTO}lh3.googleusercontent.com/d/${encodeURIComponent(item.driveFileId)}=w1200`;
           container.innerHTML = `
             <div class="w-full flex flex-col items-center justify-center">
               <img
@@ -5123,7 +5177,7 @@
       const hint = noteText || 'Jika pratinjau dokumen terblokir browser, gunakan tombol "Unduh".';
       container.innerHTML = `
         <div class="w-full h-[64vh] flex flex-col">
-          <iframe src="${escapeAttr(item.urlPreview)}" class="w-full flex-1 rounded-xl border-0 bg-white" allow="autoplay; fullscreen"></iframe>
+          ${"<"}iframe src="${escapeAttr(item.urlPreview)}" class="w-full flex-1 rounded-xl border-0 bg-white" allow="autoplay; fullscreen">${"</"}iframe>
           <p class="text-[11px] text-slate-500 text-center mt-2">${escapeHtml(hint)}</p>
         </div>
       `;
@@ -5352,7 +5406,7 @@
             refreshIcons();
             return;
           } else if (resolvedMime === 'application/pdf') {
-            container.innerHTML = `<iframe src="${blobUrl}" class="w-full h-[65vh] rounded-xl border-0 bg-white"></iframe>`;
+            container.innerHTML = `${"<"}iframe src="${blobUrl}" class="w-full h-[65vh] rounded-xl border-0 bg-white">${"</"}iframe>`;
           } else {
             container.innerHTML = buildFallbackPreviewCard(item);
           }
@@ -7022,10 +7076,13 @@
           r.id, r.judul, r.nomorDokumen || '', r.lokasiFisik || '', r.kategori, r.tipeMedia, r.anggota,
           r.tanggalDokumen || '', r.tanggalKedaluwarsa || '', r.namaFile, r.ukuranText,
           r.isFavorite ? 'Ya' : 'Tidak', r.isSecret ? 'Ya' : 'Tidak', r.tags || '', r.deskripsi || ''
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        ].map(v => {
+          const dq = String.fromCharCode(34);
+          return dq + String(v).split(dq).join(dq + dq) + dq;
+        });
         csvLines.push(vals.join(','));
       });
-      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([String.fromCharCode(0xFEFF) + csvLines.join(String.fromCharCode(10))], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -7097,17 +7154,37 @@
       return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
+    function sanitizeDriveFilenameChars(str) {
+      const badChars = String.fromCharCode(92, 47, 58, 42, 63, 34, 60, 62, 124);
+      let out = String(str || '');
+      for (let i = 0; i < badChars.length; i++) {
+        out = out.split(badChars[i]).join('_');
+      }
+      return out;
+    }
+
     function escapeHtml(str) {
+      const amp = String.fromCharCode(38);
+      const lt = String.fromCharCode(60);
+      const gt = String.fromCharCode(62);
+      const dq = String.fromCharCode(34);
+      const sq = String.fromCharCode(39);
       return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .split(amp).join(amp + 'amp;')
+        .split(lt).join(amp + 'lt;')
+        .split(gt).join(amp + 'gt;')
+        .split(dq).join(amp + 'quot;')
+        .split(sq).join(amp + '#39;');
     }
 
     function escapeAttr(str) {
-      return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      const amp = String.fromCharCode(38);
+      const dq = String.fromCharCode(34);
+      const sq = String.fromCharCode(39);
+      const bs = String.fromCharCode(92);
+      return String(str || '')
+        .split(sq).join(bs + sq)
+        .split(dq).join(amp + 'quot;');
     }
 
     function showToast(message, type = 'info') {
