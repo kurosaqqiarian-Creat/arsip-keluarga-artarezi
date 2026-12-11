@@ -3074,24 +3074,23 @@
       });
 
       populateSyncConfigForm();
+
       if (prefetchedData && prefetchedData.status === 'success') {
         applyDatabaseToState(prefetchedData, 'Cloud GAS V3.6 Connected');
       } else {
+        // 1. Tampilkan cache lokal seketika agar dashboard langsung terisi tanpa tunggu loading
+        const cachedDb = SafeStorage.get('ar_family_db_v35');
+        if (cachedDb) {
+          try {
+            const parsedCache = JSON.parse(cachedDb);
+            if (!isAdmin) parsedCache.users = [];
+            applyDatabaseToState(parsedCache, 'Menyinkronkan Cloud...');
+          } catch (e) {}
+        }
+        // 2. Tetap tarik data terbaru dari Google Sheets di latar belakang
         loadInitialData();
       }
-      refreshIcons();
-    }
 
-    function logoutUser() {
-      SafeStorage.remove('ar_family_session_v3');
-      appState.currentUser = null;
-      appState.sessionToken = null;
-      appState.selectedIds.clear();
-      document.getElementById('loginPassword').value = '';
-      document.getElementById('mainAppShell').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
-      updateLoginEnvironmentUI();
-      switchTab('dashboard');
       refreshIcons();
     }
 
