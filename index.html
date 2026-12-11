@@ -592,8 +592,10 @@
 
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" onclick="triggerTwoWaySync(true)" title="Sinkronisasi 2 Arah (GAS / GitHub / Vercel)" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 relative">
-              <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
-            </button>
+  <span id="refreshIcon" class="inline-flex items-center justify-center">
+    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+  </span>
+</button>
 
             <button type="button" onclick="toggleDarkMode()" title="Ganti Tema Terang/Gelap" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
               <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
@@ -3390,9 +3392,9 @@
         console.warn('Fallback ke local cache:', err);
         loadLocalOrSeedFallback();
       } finally {
-        if (icon) icon.classList.remove('animate-spin');
+        const latestIcon = document.getElementById('refreshIcon');
+        if (latestIcon) latestIcon.classList.remove('animate-spin');
       }
-    }
 
     function loadLocalOrSeedFallback() {
       const cached = SafeStorage.get('ar_family_db_v35') || SafeStorage.get('ar_family_db_v34') || SafeStorage.get('ar_family_db_v33') || SafeStorage.get('ar_family_db_v3');
@@ -5861,9 +5863,10 @@
             <td class="py-3 px-4 text-xs"><span class="${exp.badgeClass}">${exp.label}</span></td>
             <td class="py-3 px-4 text-center">
               <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="openPreviewModal('${escapeAttr(a.id)}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="eye" class="w-4 h-4"></i></button>
-                ${isAdmin ? `<button type="button" onclick="openEditModal('${escapeAttr(a.id)}')" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
-                ${isAdmin ? `<button type="button" onclick="openDeleteModal('${escapeAttr(a.id)}')" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                <button type="button" onclick="openPreviewModal('${escapeAttr(a.id)}')" title="Pratinjau" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                <a href="${escapeAttr(a.urlDownload || '#')}" onclick="handleDownloadClick(event, '${escapeAttr(a.id)}')" target="_blank" rel="noopener noreferrer" title="Unduh" class="p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-lg"><i data-lucide="download" class="w-4 h-4"></i></a>
+                ${isAdmin ? `<button type="button" onclick="openEditModal('${escapeAttr(a.id)}')" title="Edit" class="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/60 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="openDeleteModal('${escapeAttr(a.id)}')" title="Hapus" class="p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
               </div>
             </td>
           </tr>
