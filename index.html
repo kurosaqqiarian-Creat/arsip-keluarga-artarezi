@@ -3428,7 +3428,8 @@
 
     // ==================== 7. NAVIGATION & DIRECT JUMP ====================
     function switchTab(tabName) {
-      if (tabName === 'pengaturan' && appState.currentUser?.role !== 'Administrator') {
+      const isAdmin = appState.currentUser?.role === 'Administrator';
+      if (tabName === 'pengaturan' && !isAdmin) {
         showToast('Akses ditolak: Menu Pengaturan hanya untuk Administrator.', 'error');
         return;
       }
@@ -3437,11 +3438,24 @@
       const target = document.getElementById(`view-${tabName}`);
       if (target) target.classList.remove('hidden');
 
+      const activeClasses = ['bg-violet-600', 'text-white', 'shadow-md', 'shadow-violet-600/25'];
+      const inactiveClasses = ['text-slate-300', 'hover:bg-slate-800/70', 'hover:text-white'];
+
+      // Gunakan classList agar class `admin-only` dan `hidden` tidak terhapus
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.getAttribute('data-nav') === tabName;
-        btn.className = active
-          ? 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-violet-600 text-white shadow-md shadow-violet-600/25 transition-all'
-          : 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/70 hover:text-white transition-all';
+        if (active) {
+          btn.classList.remove(...inactiveClasses);
+          btn.classList.add(...activeClasses);
+        } else {
+          btn.classList.remove(...activeClasses);
+          btn.classList.add(...inactiveClasses);
+        }
+      });
+
+      // Pastikan seluruh elemen admin-only tetap tersembunyi untuk non-Administrator
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', !isAdmin);
       });
 
       const titles = {
@@ -5501,12 +5515,34 @@
       return false;
     }
 
+    function setDeleteModalLoading(isLoading) {
+      appState.isDeleting = isLoading;
+      const modal = document.getElementById('deleteConfirmModal');
+      const btnExec = document.getElementById('btnConfirmDeleteExec');
+      const btnCancel = modal ? modal.querySelector('button[onclick="closeDeleteModal()"]') : null;
+
+      if (btnExec) {
+        btnExec.disabled = isLoading;
+        btnExec.classList.toggle('opacity-75', isLoading);
+        btnExec.classList.toggle('cursor-wait', isLoading);
+        btnExec.innerHTML = isLoading
+          ? `<span class="inline-flex items-center gap-2"><span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span><span>Menghapus...</span></span>`
+          : 'Ya, Hapus Permanen';
+      }
+      if (btnCancel) {
+        btnCancel.disabled = isLoading;
+        btnCancel.classList.toggle('opacity-50', isLoading);
+        btnCancel.classList.toggle('cursor-not-allowed', isLoading);
+      }
+    }
+
     function openDeleteModal(id) {
       if (appState.currentUser?.role !== 'Administrator') return;
       const item = appState.archives.find(a => a.id === id);
       if (!item) return;
 
-      appState.pendingDeleteAction = { type: 'archive', id };
+      setDeleteModalLoading(false);
+      appState.pendingDeleteAction = { type: 'archive', id, judul: item.judul };
       document.getElementById('deleteConfirmTitle').textContent = 'Hapus Arsip Permanen?';
       document.getElementById('deleteConfirmText').textContent =
         `Anda yakin ingin menghapus arsip "${item.judul}"? File di Google Drive dan baris data di Google Sheets akan dihapus permanen.`;
@@ -5518,6 +5554,7 @@
 
     function openClearLogsConfirmModal() {
       if (appState.currentUser?.role !== 'Administrator') return;
+      setDeleteModalLoading(false);
       appState.pendingDeleteAction = { type: 'clear_logs' };
       document.getElementById('deleteConfirmTitle').textContent = 'Bersihkan Semua Log Aktivitas?';
       document.getElementById('deleteConfirmText').textContent =
@@ -5528,8 +5565,10 @@
       modal.classList.add('flex');
     }
 
-    function closeDeleteModal() {
+    function closeDeleteModal(force = false) {
+      if (appState.isDeleting && !force) return;
       appState.pendingDeleteAction = null;
+      setDeleteModalLoading(false);
       const modal = document.getElementById('deleteConfirmModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -5537,9 +5576,8 @@
 
     async function executeDelete() {
       const action = appState.pendingDeleteAction;
-      if (!action) return;
-      const btn = document.getElementById('btnConfirmDeleteExec');
-      btn.disabled = true;
+      if (!action || appState.isDeleting) return;
+      setDeleteModalLoading(true);
 
       if (action.type === 'clear_logs') {
         try {
@@ -5547,8 +5585,6 @@
             const res = await callBackendAPI('clearActivityLogs');
             if (!res || res.status !== 'success') {
               showToast(res?.message || 'Gagal membersihkan log.', 'error');
-              btn.disabled = false;
-              closeDeleteModal();
               return;
             }
           }
@@ -5565,8 +5601,7 @@
         } catch (err) {
           showToast('Error membersihkan log: ' + err.message, 'error');
         } finally {
-          btn.disabled = false;
-          closeDeleteModal();
+          closeDeleteModal(true);
         }
         return;
       }
@@ -5594,24 +5629,24 @@
         renderCategoryCards();
         renderMemberCards();
         if (appState.selectedMemberName) renderSelectedMemberArchives();
-        btn.disabled = false;
-        closeDeleteModal();
+        closeDeleteModal(true);
         showToast('Arsip berhasil dihapus permanen!', 'success');
       };
 
       try {
         if (isProductionBackendActive()) {
           const res = await callBackendAPI('deleteArchive', { id });
-          if (res && res.status === 'success') removeLocal();
-          else {
-            btn.disabled = false;
+          if (res && res.status === 'success') {
+            removeLocal();
+          } else {
+            setDeleteModalLoading(false);
             showToast(res?.message || 'Gagal menghapus arsip di server.', 'error');
           }
         } else {
           removeLocal();
         }
       } catch (err) {
-        btn.disabled = false;
+        setDeleteModalLoading(false);
         showToast('Error hapus: ' + err.message, 'error');
       }
     }
