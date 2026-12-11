@@ -1917,12 +1917,18 @@
     let activeThumbFetches = 0;
     const MAX_CONCURRENT_THUMBS = 3;
 
-    // SafeStorage Wrapper
+    // SafeStorage Wrapper (Sesi login hanya di sessionStorage, otomatis bersihkan sisa localStorage)
     const SafeStorage = (() => {
       const mem = {};
+      const isSessionOnlyKey = (key) => key === 'ar_family_session_v3';
       return {
         get(key) {
           try {
+            if (isSessionOnlyKey(key)) {
+              // Hapus otomatis sisa sesi lama yang masih menempel di localStorage
+              try { window.localStorage.removeItem(key); } catch (e) {}
+              return window.sessionStorage.getItem(key) || mem[key] || null;
+            }
             return window.localStorage.getItem(key) || window.sessionStorage.getItem(key) || mem[key] || null;
           } catch (e) {
             return mem[key] || null;
@@ -1930,6 +1936,11 @@
         },
         set(key, val) {
           mem[key] = val;
+          if (isSessionOnlyKey(key)) {
+            try { window.localStorage.removeItem(key); } catch (e) {}
+            try { window.sessionStorage.setItem(key, val); } catch (e) {}
+            return;
+          }
           try { window.localStorage.setItem(key, val); } catch (e) {}
           try { window.sessionStorage.setItem(key, val); } catch (e) {}
         },
