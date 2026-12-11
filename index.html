@@ -4856,8 +4856,9 @@
       });
     }
 
-    // ==================== 14. PREVIEW MODAL (VERCEL EDGE PROXY + PLYR.IO V3.7) ====================
+    // ==================== 14. PREVIEW MODAL (VERCEL EDGE PROXY + PLYR.IO V3.7.2) ====================
     const MEDIA_DIRECT_BASE64_MAX = 20 * 1024 * 1024;
+    const LOCAL_BLOB_PREVIEW_MAX = 10 * 1024 * 1024; // Video/Audio > 10 MB langsung lewat /api/stream
     let activePlyrInstance = null;
 
     function destroyActivePlyr() {
@@ -4966,7 +4967,8 @@
 
       const container = document.getElementById('previewContainer');
       const cachedBlobUrl = sessionBlobPreviews.get(item.id);
-      let plyrMediaType = null;
+      const useLocalBlob = Boolean(cachedBlobUrl) && (!hasRealDriveId || sizeBytes <= LOCAL_BLOB_PREVIEW_MAX);
+      let initAudioPlyrNow = false;
 
       if (item.tipeMedia === 'Gambar') {
         if (cachedBlobUrl) {
@@ -4993,26 +4995,24 @@
           container.innerHTML = buildFallbackPreviewCard(item);
         }
       } else if (item.tipeMedia === 'Video') {
-        if (cachedBlobUrl) {
+        if (useLocalBlob) {
           container.innerHTML = buildVideoPlayerHtml(item, cachedBlobUrl, 'blob', loadToken);
-          plyrMediaType = 'Video';
         } else if (hasRealDriveId) {
           const useProxy = canUseVercelStreamProxy();
           const streamUrl = useProxy ? getVercelProxyStreamUrl(item) : getDriveDirectStreamUrl(item.driveFileId);
           container.innerHTML = buildVideoPlayerHtml(item, streamUrl, useProxy ? 'proxy' : 'direct', loadToken);
-          plyrMediaType = 'Video';
         } else {
           container.innerHTML = buildFallbackPreviewCard(item);
         }
       } else if (item.tipeMedia === 'Audio') {
-        if (cachedBlobUrl) {
+        if (useLocalBlob) {
           container.innerHTML = buildAudioPlayerHtml(item, cachedBlobUrl, 'blob', loadToken);
-          plyrMediaType = 'Audio';
+          initAudioPlyrNow = true;
         } else if (hasRealDriveId) {
           const useProxy = canUseVercelStreamProxy();
           const streamUrl = useProxy ? getVercelProxyStreamUrl(item) : getDriveDirectStreamUrl(item.driveFileId);
           container.innerHTML = buildAudioPlayerHtml(item, streamUrl, useProxy ? 'proxy' : 'direct', loadToken);
-          plyrMediaType = 'Audio';
+          initAudioPlyrNow = true;
         } else {
           container.innerHTML = buildFallbackPreviewCard(item);
         }
@@ -5027,8 +5027,9 @@
       modal.classList.add('flex');
       refreshIcons();
 
-      if (plyrMediaType) {
-        initActivePlyr(plyrMediaType);
+      // Untuk Audio inisialisasi Plyr langsung; untuk Video tunggu onloadedmetadata agar stream MP4 tidak terputus
+      if (initAudioPlyrNow) {
+        initActivePlyr('Audio');
       }
     }
 
@@ -5065,25 +5066,79 @@
       }
     }
 
-    function handleMediaStreamReady(labelText) {
+    function handleMediaStreamReady(labelText, initVideoPlyr = false) {
       const badge = document.getElementById('mediaStreamStatusBadge');
       if (badge) {
         badge.textContent = labelText;
         badge.className = 'text-[11px] font-semibold text-emerald-600 dark:text-emerald-400';
       }
+      if (initVideoPlyr && !activePlyrInstance) {
+        initActivePlyr('Video');
+      }
     }
 
-    function handleMediaStreamError(mediaEl, itemId, mediaLabel, loadToken) {
+    async function diagnoseStreamProxyError(item, mediaErrCode) {
+      const errMap = {
+        1: 'MEDIA_ERR_ABORTED',
+        2: 'MEDIA_ERR_NETWORK',
+        3: 'MEDIA_ERR_DECODE (codec/profil video tidak didukung browser)',
+        4: 'MEDIA_ERR_SRC_NOT_SUPPORTED (HTTP error atau format ditolak)'
+      };
+      const browserErr = mediaErrCode ? (errMap[mediaErrCode] || `Code ${mediaErrCode}`) : 'Unknown';
+
+      try {
+        const resp = await fetch(getVercelProxyStreamUrl(item), {
+          method: 'GET',
+          headers: { Range: 'bytes=0-1' }
+        });
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+          const data = await resp.json();
+          const keyInfo = data.hasApiKey === false ? ' [GOOGLE_DRIVE_API_KEY KOSONG di Vercel]' : '';
+          return `Proxy HTTP ${resp.status}: ${data.error || 'Error Drive'}${keyInfo}`;
+        }
+        if (resp.status === 404) {
+          return 'Proxy HTTP 404: Endpoint /api/stream tidak ditemukan di Vercel.';
+        }
+        if (ct.startsWith('text/html')) {
+          return `Proxy HTTP ${resp.status}: /api/stream mengembalikan HTML (cek vercel.json / deploy).`;
+        }
+        if (resp.status === 200 || resp.status === 206) {
+          return `Stream OK (HTTP ${resp.status}, ${ct}) — ditolak player: ${browserErr}`;
+        }
+        return `Proxy HTTP ${resp.status} (${ct || 'no-type'}) • ${browserErr}`;
+      } catch (e) {
+        return `Fetch /api/stream gagal: ${e.message}`;
+      }
+    }
+
+    async function handleMediaStreamError(mediaEl, itemId, mediaLabel, loadToken) {
       if (appState.previewLoadToken !== loadToken) return;
       const item = appState.archives.find(a => a.id === itemId);
       if (!item) return;
 
       const stage = String(mediaEl?.dataset?.streamStage || 'proxy');
+      const errCode = mediaEl?.error?.code || 0;
       const hasRealDriveId = isRealDriveFileId(item.driveFileId);
       const sizeBytes = Number(item.ukuranBytes) || 0;
 
-      // 1. Jika jalur Edge Proxy gagal (misal /api/stream belum dideploy) -> coba direct URL Drive
+      // 1. Jika blob lokal gagal -> buang blob & lanjut ke Vercel Edge Proxy (/api/stream)
+      if (stage === 'blob' && hasRealDriveId) {
+        sessionBlobPreviews.delete(item.id);
+        const useProxy = canUseVercelStreamProxy();
+        mediaEl.dataset.streamStage = useProxy ? 'proxy' : 'direct';
+        const badge = document.getElementById('mediaStreamStatusBadge');
+        if (badge) badge.textContent = 'Mengalihkan ke Vercel Edge Stream...';
+        mediaEl.src = useProxy ? getVercelProxyStreamUrl(item) : getDriveDirectStreamUrl(item.driveFileId);
+        mediaEl.load();
+        return;
+      }
+
+      // 2. Jika Edge Proxy gagal -> catat diagnosa asli lalu coba direct URL Drive
       if (stage === 'proxy' && hasRealDriveId) {
+        const reason = await diagnoseStreamProxyError(item, errCode);
+        if (appState.previewLoadToken !== loadToken) return;
+        mediaEl.dataset.proxyError = reason;
         mediaEl.dataset.streamStage = 'direct';
         const badge = document.getElementById('mediaStreamStatusBadge');
         if (badge) badge.textContent = 'Mencoba jalur cadangan...';
@@ -5092,21 +5147,22 @@
         return;
       }
 
-      // 2. Jika direct URL juga gagal & file <= 20 MB -> fallback Base64 via GAS
-      if (stage !== 'blob' && hasRealDriveId && isProductionBackendActive() && sizeBytes <= MEDIA_DIRECT_BASE64_MAX) {
+      // 3. Jika direct juga gagal & file <= 20 MB -> fallback 1x Base64 via GAS
+      if (stage !== 'base64' && hasRealDriveId && isProductionBackendActive() && sizeBytes <= MEDIA_DIRECT_BASE64_MAX) {
         triggerManualMediaFallback(false, loadToken);
         return;
       }
 
-      // 3. Tampilkan pesan diagnostik (tanpa melempar otomatis ke Google Drive Player)
-      handleHtml5MediaError(itemId, mediaLabel);
+      handleHtml5MediaError(itemId, mediaLabel, mediaEl?.dataset?.proxyError || `Browser MediaError: ${errCode}`);
     }
 
-    function handleHtml5MediaError(itemId, mediaLabel) {
+    function handleHtml5MediaError(itemId, mediaLabel, debugReason = '') {
       destroyActivePlyr();
       const item = appState.archives.find(a => a.id === itemId);
       const container = document.getElementById('previewContainer');
       if (!item || !container) return;
+
+      const proxyUrl = isRealDriveFileId(item.driveFileId) ? getVercelProxyStreamUrl(item) : '';
 
       container.innerHTML = `
         <div class="text-center max-w-md p-6 space-y-3">
@@ -5114,11 +5170,10 @@
             <i data-lucide="alert-triangle" class="w-7 h-7"></i>
           </div>
           <h4 class="font-bold text-sm">Stream ${escapeHtml(mediaLabel)} belum bisa diputar</h4>
-          <p class="text-xs text-slate-500 leading-relaxed">
-            Pastikan file <code>api/stream.js</code> sudah aktif di Vercel dan <strong>GOOGLE_DRIVE_API_KEY</strong> sudah diisi untuk file besar (${escapeHtml(item.ukuranText)}). Codec non-standar (HEVC/MKV/AVI) juga perlu diunduh langsung.
-          </p>
+          ${debugReason ? `<div class="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-2 text-[11px] font-mono text-rose-700 dark:text-rose-300 break-words">${escapeHtml(debugReason)}</div>` : ''}
           <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button type="button" onclick="openPreviewModal('${escapeAttr(item.id)}')" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold">Coba Muat Ulang</button>
+            ${proxyUrl ? `<a href="${escapeAttr(proxyUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold">Tes /api/stream</a>` : ''}
             <a href="${escapeAttr(item.urlDownload || '#')}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Unduh Berkas</a>
           </div>
         </div>
@@ -5127,9 +5182,9 @@
     }
 
     function buildVideoPlayerHtml(item, srcUrl, stage = 'proxy', loadToken = 0) {
-      const initStatus = stage === 'blob'
+      const initStatus = stage === 'blob' || stage === 'base64'
         ? 'Siap diputar (Cache Lokal)'
-        : (stage === 'proxy' ? 'Menghubungkan Plyr Edge Stream...' : 'Menghubungkan stream langsung...');
+        : (stage === 'proxy' ? 'Menghubungkan Edge Video Stream...' : 'Menghubungkan stream langsung...');
       return `
         <div class="w-full flex flex-col items-center justify-center space-y-2.5">
           <div class="w-full rounded-xl overflow-hidden shadow-lg bg-black">
@@ -5138,23 +5193,23 @@
               controls
               playsinline
               preload="metadata"
-              crossorigin="anonymous"
               src="${srcUrl}"
               data-stream-stage="${escapeAttr(stage)}"
-              onloadedmetadata="handleMediaStreamReady('Plyr Stream Siap • ${escapeAttr(item.ukuranText)}')"
+              onloadedmetadata="handleMediaStreamReady('Video Siap Diputar • ${escapeAttr(item.ukuranText)}', true)"
               onerror="handleMediaStreamError(this, '${escapeAttr(item.id)}', 'Video', ${loadToken})"
+              class="w-full max-h-[62vh] bg-black"
             ></video>
           </div>
           <div class="flex items-center justify-between w-full text-[11px] text-slate-500 px-1">
             <span id="mediaStreamStatusBadge">${initStatus}</span>
-            <span class="font-mono text-[10px] text-slate-400">Plyr HTML5 Stream</span>
+            <span class="font-mono text-[10px] text-slate-400">Plyr HTML5 Stream V3.7.2</span>
           </div>
         </div>
       `;
     }
 
     function buildAudioPlayerHtml(item, srcUrl, stage = 'proxy', loadToken = 0) {
-      const initStatus = stage === 'blob'
+      const initStatus = stage === 'blob' || stage === 'base64'
         ? 'Siap diputar (Cache Lokal)'
         : (stage === 'proxy' ? 'Menghubungkan Plyr Audio Stream...' : 'Menghubungkan stream audio...');
       return `
@@ -5172,10 +5227,9 @@
               id="activeMediaPlayer"
               controls
               preload="metadata"
-              crossorigin="anonymous"
               src="${srcUrl}"
               data-stream-stage="${escapeAttr(stage)}"
-              onloadedmetadata="handleMediaStreamReady('Audio Siap Diputar • Geser durasi bebas')"
+              onloadedmetadata="handleMediaStreamReady('Audio Siap Diputar • Geser durasi bebas', false)"
               onerror="handleMediaStreamError(this, '${escapeAttr(item.id)}', 'Audio', ${loadToken})"
             ></audio>
           </div>
@@ -5215,14 +5269,13 @@
           if (resolvedMime.startsWith('image/') || item.tipeMedia === 'Gambar') {
             container.innerHTML = `<img src="${blobUrl}" alt="${escapeHtml(item.judul)}" class="max-h-[65vh] rounded-xl shadow-lg object-contain" />`;
           } else if (resolvedMime.startsWith('audio/') || item.tipeMedia === 'Audio') {
-            container.innerHTML = buildAudioPlayerHtml(item, blobUrl, 'blob', loadToken);
+            container.innerHTML = buildAudioPlayerHtml(item, blobUrl, 'base64', loadToken);
             refreshIcons();
             initActivePlyr('Audio');
             return;
           } else if (resolvedMime.startsWith('video/') || item.tipeMedia === 'Video') {
-            container.innerHTML = buildVideoPlayerHtml(item, blobUrl, 'blob', loadToken);
+            container.innerHTML = buildVideoPlayerHtml(item, blobUrl, 'base64', loadToken);
             refreshIcons();
-            initActivePlyr('Video');
             return;
           } else if (resolvedMime === 'application/pdf') {
             container.innerHTML = `<iframe src="${blobUrl}" class="w-full h-[65vh] rounded-xl border-0 bg-white"></iframe>`;
