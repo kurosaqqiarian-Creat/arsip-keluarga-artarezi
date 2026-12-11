@@ -390,7 +390,7 @@
 
     <div class="min-h-screen flex">
       <!-- SIDEBAR -->
-      <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-[#0f1424] text-slate-300 flex flex-col transition-transform duration-200 ease-out -translate-x-full lg:translate-x-0 shadow-2xl shrink-0 border-r border-slate-800/80">
+      <aside id="sidebar" class="fixed lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:self-start inset-y-0 left-0 z-40 w-72 bg-[#0f1424] text-slate-300 flex flex-col transition-transform duration-200 ease-out -translate-x-full lg:translate-x-0 shadow-2xl shrink-0 border-r border-slate-800/80">
         <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800/80 bg-[#0b0f1c]">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl glass-badge-icon flex items-center justify-center text-white">
@@ -3374,7 +3374,7 @@
           if (!appState.currentUser || appState.sessionToken !== reqToken) return;
 
           if (res && res.status === 'success') {
-            applyDatabaseToState(res, 'Cloud GAS V3.6 Connected');
+            applyDatabaseToState(res, 'Cloud GAS V3.5 Connected');
           } else if (res && res.status === 'unauthorized') {
             showToast('Sesi berakhir, silakan masuk kembali.', 'error');
             logoutUser();
