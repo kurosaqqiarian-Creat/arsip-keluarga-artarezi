@@ -2756,6 +2756,9 @@
           appState.currentUser = parsed.user || parsed;
           appState.sessionToken = parsed.token || '';
           enterDashboard();
+        } else if (isProductionBackendActive()) {
+          // Pre-warm Google Apps Script di latar belakang agar login lebih cepat
+          callBackendAPI('ping').catch(() => {});
         }
       } catch (err) {
         console.warn('Init warning:', err);
@@ -2864,13 +2867,13 @@
       btn.disabled = true;
       btn.innerHTML = `<span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span><span>Memverifikasi...</span>`;
 
-      const finishLogin = (userObj, token) => {
+      const finishLogin = (userObj, token, initialData = null) => {
         appState.currentUser = userObj;
         appState.sessionToken = token || '';
         SafeStorage.set('ar_family_session_v3', JSON.stringify({ user: userObj, token: appState.sessionToken }));
         btn.disabled = false;
         btn.innerHTML = '<span>Sign in to Dashboard</span>';
-        enterDashboard();
+        enterDashboard(initialData);
         showToast(`Selamat datang kembali, ${userObj.namaLengkap || userObj.username}!`, 'success');
       };
 
@@ -2886,7 +2889,7 @@
         if (isProductionBackendActive()) {
           const res = await callBackendAPI('authenticate', { username: identifier, password });
           if (res && res.status === 'success') {
-            finishLogin(res.user, res.token);
+            finishLogin(res.user, res.token, res.initialData || null);
           } else {
             failLogin(res ? res.message : 'Kredensial tidak valid.');
           }
@@ -3045,7 +3048,7 @@
       }
     }
 
-    function enterDashboard() {
+    function enterDashboard(prefetchedData = null) {
       const user = appState.currentUser;
       if (!user) return;
 
@@ -3071,7 +3074,11 @@
       });
 
       populateSyncConfigForm();
-      loadInitialData();
+      if (prefetchedData && prefetchedData.status === 'success') {
+        applyDatabaseToState(prefetchedData, 'Cloud GAS V3.6 Connected');
+      } else {
+        loadInitialData();
+      }
       refreshIcons();
     }
 
@@ -4451,13 +4458,21 @@
       renderBackgroundTaskDock();
     }
 
-    function completeBackgroundTask(id, success, detail) {
+    function completeBackgroundTask(id, success, detail, autoCloseMs = 3000) {
       const task = appState.backgroundTasks.find(t => t.id === id);
       if (!task) return;
       task.percent = 100;
       task.status = success ? 'done' : 'error';
       if (detail) task.detail = detail;
       renderBackgroundTaskDock();
+
+      // Tutup otomatis jika proses berhasil (tidak perlu klik X manual)
+      if (success && autoCloseMs > 0) {
+        setTimeout(() => {
+          appState.backgroundTasks = appState.backgroundTasks.filter(t => t.id !== id);
+          renderBackgroundTaskDock();
+        }, autoCloseMs);
+      }
     }
 
     function toggleBgDockMinimize() {
@@ -5576,16 +5591,21 @@
 
     async function executeDelete() {
       const action = appState.pendingDeleteAction;
-      if (!action || appState.isDeleting) return;
-      setDeleteModalLoading(true);
+      if (!action) return;
+
+      // Tutup modal konfirmasi seketika agar pengguna bebas lanjut beraktivitas
+      closeDeleteModal(true);
 
       if (action.type === 'clear_logs') {
+        const taskId = addBackgroundTask('Membersihkan Log Aktivitas...', 'Menghapus riwayat di Cloud', 'delete');
+        updateBackgroundTask(taskId, 35, 'Menghubungi Google Sheets...');
+        showToast('Proses pembersihan log berjalan di latar belakang.', 'info');
+
         try {
           if (isProductionBackendActive()) {
             const res = await callBackendAPI('clearActivityLogs');
             if (!res || res.status !== 'success') {
-              showToast(res?.message || 'Gagal membersihkan log.', 'error');
-              return;
+              throw new Error(res?.message || 'Gagal membersihkan log.');
             }
           }
           appState.logs = [{
@@ -5597,16 +5617,29 @@
           }];
           persistLocalState();
           renderActivityLogs();
-          showToast('Semua riwayat aktivitas berhasil dibersihkan!', 'success');
+          completeBackgroundTask(taskId, true, 'Semua log aktivitas selesai dibersihkan!');
+          showToast('Selesai! Semua riwayat aktivitas berhasil dibersihkan.', 'success');
         } catch (err) {
+          completeBackgroundTask(taskId, false, err.message);
           showToast('Error membersihkan log: ' + err.message, 'error');
-        } finally {
-          closeDeleteModal(true);
         }
         return;
       }
 
       const id = action.id;
+      const judul = action.judul || 'Arsip';
+
+      if (!appState.deletingIds) appState.deletingIds = new Set();
+      if (appState.deletingIds.has(id)) {
+        showToast(`"${judul}" sedang dalam proses penghapusan.`, 'info');
+        return;
+      }
+      appState.deletingIds.add(id);
+
+      const taskId = addBackgroundTask(`Menghapus "${judul}"`, 'Menghapus file di Drive & Sheets', 'delete');
+      updateBackgroundTask(taskId, 30, 'Menghapus berkas di Google Drive & Sheets...');
+      showToast(`Menghapus "${judul}" di latar belakang...`, 'info');
+
       const removeLocal = () => {
         appState.deletedIds.push(id);
         appState.archives = appState.archives.filter(a => a.id !== id);
@@ -5629,8 +5662,8 @@
         renderCategoryCards();
         renderMemberCards();
         if (appState.selectedMemberName) renderSelectedMemberArchives();
-        closeDeleteModal(true);
-        showToast('Arsip berhasil dihapus permanen!', 'success');
+        completeBackgroundTask(taskId, true, `"${judul}" berhasil dihapus permanen!`);
+        showToast(`Penghapusan selesai: "${judul}" telah dihapus permanen.`, 'success');
       };
 
       try {
@@ -5639,15 +5672,16 @@
           if (res && res.status === 'success') {
             removeLocal();
           } else {
-            setDeleteModalLoading(false);
-            showToast(res?.message || 'Gagal menghapus arsip di server.', 'error');
+            throw new Error(res?.message || 'Gagal menghapus arsip di server.');
           }
         } else {
           removeLocal();
         }
       } catch (err) {
-        setDeleteModalLoading(false);
-        showToast('Error hapus: ' + err.message, 'error');
+        completeBackgroundTask(taskId, false, err.message);
+        showToast('Gagal menghapus arsip: ' + err.message, 'error');
+      } finally {
+        appState.deletingIds.delete(id);
       }
     }
 
